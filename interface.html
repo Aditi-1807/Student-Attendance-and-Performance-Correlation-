@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Performance Predictor — AI/ML</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:      #080b14;
+    --panel:   #0e1628;
+    --border:  #1e2d4a;
+    --accent1: #7b2ff7;
+    --accent2: #2ff7c8;
+    --text:    #cdd9f0;
+    --muted:   #5a6a8a;
+    --high:    #2ff7c8;
+    --med:     #f7c12f;
+    --low:     #f72f7b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(123,47,247,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(123,47,247,.06) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none;
+  }
+  .glow-orb { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+  .orb1 { width:500px;height:500px;top:-150px;left:-150px;background:rgba(123,47,247,.18); }
+  .orb2 { width:400px;height:400px;bottom:-100px;right:-100px;background:rgba(47,247,200,.12); }
+
+  .wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  header { text-align: center; margin-bottom: 48px; }
+  .badge {
+    display: inline-block; font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--accent2); border: 1px solid var(--accent2);
+    padding: 4px 14px; border-radius: 20px; margin-bottom: 18px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 46px); font-weight: 800; line-height: 1.15;
+    background: linear-gradient(135deg, #fff 30%, var(--accent1) 70%, var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px;
+  }
+  .subtitle { color: var(--muted); font-size: 15px; max-width: 500px; margin: 0 auto; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 20px; padding: 36px; margin-bottom: 28px;
+    position: relative; overflow: hidden;
+    animation: slideUp .6s ease both;
+  }
+  .card::before {
+    content: ''; position: absolute; top:0; left:0; right:0; height: 2px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  }
+  .card:nth-child(2){ animation-delay:.1s; }
+  .card:nth-child(3){ animation-delay:.2s; }
+  .card:nth-child(4){ animation-delay:.3s; }
+
+  .section-label {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--accent1); margin-bottom: 24px;
+  }
+
+  /* ── Input grid ── */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:600px){ .grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .field-hint { font-size: 11px; color: #3a4d6a; font-family: 'Space Mono', monospace; }
+  input[type=range] { width: 100%; accent-color: var(--accent1); height: 4px; cursor: pointer; }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-val {
+    font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent2);
+    min-width: 36px; text-align: right; background: rgba(47,247,200,.08); padding: 3px 8px; border-radius: 6px;
+  }
+  select {
+    background: #111d33; border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: 10px; font-family: 'Syne', sans-serif;
+    font-size: 14px; width: 100%; cursor: pointer; outline: none; transition: border-color .2s;
+  }
+  select:focus { border-color: var(--accent1); }
+
+  /* ── Button ── */
+  .btn-wrap { text-align: center; margin: 8px 0 4px; }
+  button {
+    background: linear-gradient(135deg, var(--accent1), #5518c8);
+    color: #fff; border: none; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 16px; letter-spacing: 1px; padding: 16px 56px; border-radius: 50px;
+    position: relative; overflow: hidden; transition: transform .15s, box-shadow .2s;
+    box-shadow: 0 0 30px rgba(123,47,247,.35);
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(123,47,247,.55); }
+  button:active { transform: translateY(0); }
+
+  /* ── Result ── */
+  #result { display: none; animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  .result-inner { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .result-icon { font-size: 64px; line-height: 1; }
+  .result-text h2 { font-size: 13px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .result-label { font-size: 42px; font-weight: 800; line-height: 1; }
+  .result-desc { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 380px; line-height: 1.6; }
+  .result-high .result-label { color: var(--high); }
+  .result-med  .result-label { color: var(--med); }
+  .result-low  .result-label { color: var(--low); }
+
+  .bars { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; }
+  .bar-name { font-size: 12px; color: var(--muted); min-width: 80px; font-family:'Space Mono',monospace; }
+  .bar-track { flex:1; height:6px; background:#1a2540; border-radius:3px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:3px; transition: width .8s cubic-bezier(.4,0,.2,1); width:0; }
+  .bar-pct { font-size:12px; color:var(--text); min-width:36px; font-family:'Space Mono',monospace; }
+
+  /* ── Plots Section ── */
+  .plots-header {
+    text-align: center; margin: 48px 0 8px;
+  }
+  .plots-header h2 {
+    font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #fff 30%, var(--accent1));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .plots-header p { color: var(--muted); font-size: 14px; }
+
+  .plots-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  /* last plot (5th) spans full width */
+  .plots-grid .plot-card:last-child {
+    grid-column: 1 / -1;
+  }
+  @media(max-width:620px){ .plots-grid { grid-template-columns: 1fr; } }
+
+  .plot-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .plot-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 40px rgba(123,47,247,.25);
+  }
+  .plot-card img {
+    width: 100%; display: block;
+    border-radius: 0 0 0 0;
+  }
+  .plot-caption {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+  }
+  .plot-caption strong {
+    display: block; font-size: 13px; color: var(--accent2);
+    font-family: 'Space Mono', monospace; margin-bottom: 4px;
+  }
+  .plot-caption span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* ── Animations ── */
+  @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+  @keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes popIn   { from{opacity:0;transform:scale(.85)} to{opacity:1;transform:scale(1)} }
+</style>
+</head>
+<body>
+
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="badge">🤖 ML Mini Project</div>
+    <h1>Student Performance<br>Predictor</h1>
+    <p class="subtitle">AI-powered analysis using Random Forest · Fill in the student details below to predict performance</p>
+  </header>
+
+  <!-- ── INPUT CARD ── -->
+  <div class="card">
+    <div class="section-label">📋 Student Details</div>
+    <div class="grid">
+
+      <div class="field">
+        <label>Attendance (%)</label>
+        <div class="range-row">
+          <input type="range" id="attendance" min="60" max="100" value="80"
+                 oninput="document.getElementById('att-val').textContent=this.value+'%'">
+          <span class="range-val" id="att-val">80%</span>
+        </div>
+        <span class="field-hint">60 = Low · 100 = Perfect</span>
+      </div>
+
+      <div class="field">
+        <label>Hours Studied / Week</label>
+        <div class="range-row">
+          <input type="range" id="hours" min="1" max="44" value="20"
+                 oninput="document.getElementById('hrs-val').textContent=this.value+'h'">
+          <span class="range-val" id="hrs-val">20h</span>
+        </div>
+        <span class="field-hint">1 = Minimal · 44 = Maximum</span>
+      </div>
+
+      <div class="field">
+        <label>Previous Score</label>
+        <div class="range-row">
+          <input type="range" id="prev" min="40" max="100" value="65"
+                 oninput="document.getElementById('prev-val').textContent=this.value">
+          <span class="range-val" id="prev-val">65</span>
+        </div>
+        <span class="field-hint">Out of 100</span>
+      </div>
+
+      <div class="field">
+        <label>Sleep Hours / Day</label>
+        <div class="range-row">
+          <input type="range" id="sleep" min="4" max="10" value="7"
+                 oninput="document.getElementById('slp-val').textContent=this.value+'h'">
+          <span class="range-val" id="slp-val">7h</span>
+        </div>
+        <span class="field-hint">4 = Deprived · 10 = Well rested</span>
+      </div>
+
+      <div class="field">
+        <label>Tutoring Sessions</label>
+        <div class="range-row">
+          <input type="range" id="tutor" min="0" max="8" value="2"
+                 oninput="document.getElementById('tut-val').textContent=this.value">
+          <span class="range-val" id="tut-val">2</span>
+        </div>
+        <span class="field-hint">Per month</span>
+      </div>
+
+      <div class="field">
+        <label>Parental Involvement</label>
+        <select id="parental">
+          <option value="2">👪 High</option>
+          <option value="1" selected>🤝 Medium</option>
+          <option value="0">📵 Low</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Access to Resources</label>
+        <select id="resources">
+          <option value="2">💻 High</option>
+          <option value="1" selected>📚 Medium</option>
+          <option value="0">📖 Low</option>
+        </select>
+      </div>
+
+    </div><!-- /grid -->
+
+    <br>
+    <div class="btn-wrap">
+      <button onclick="predict()">⚡ Predict Performance</button>
+    </div>
+  </div>
+
+  <!-- ── RESULT CARD ── -->
+  <div class="card" id="result">
+    <div class="section-label">🎯 Prediction Result</div>
+    <div class="result-inner">
+      <div class="result-icon" id="res-icon">🏆</div>
+      <div class="result-text">
+        <h2>Predicted Performance</h2>
+        <div class="result-label" id="res-label">—</div>
+        <div class="result-desc"  id="res-desc">—</div>
+      </div>
+    </div>
+    <div class="bars" id="bars">
+      <div class="bar-row">
+        <span class="bar-name">High</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-high" style="background:var(--high)"></div></div>
+        <span class="bar-pct" id="pct-high">0%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-name">Medium</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-med" style="background:var(--med)"></div></div>
+        <span class="bar-pct" id="pct-med">0%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-name">Low</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-low" style="background:var(--low)"></div></div>
+        <span class="bar-pct" id="pct-low">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PLOTS SECTION ── -->
+  <div class="plots-header">
+    <h2>📊 ML Analysis Plots</h2>
+    <p>Generated by the Random Forest model · Run <code style="color:var(--accent2);font-family:'Space Mono',monospace">student_performance_ml.py</code> to refresh</p>
+  </div>
+
+  <div class="plots-grid">
+
+    <div class="plot-card">
+      <img src="plot1_attendance_vs_score.png" alt="Attendance vs Exam Score"/>
+      <div class="plot-caption">
+        <strong>Plot 1 — Attendance vs Exam Score</strong>
+        <span>Scatter plot showing the relationship between attendance percentage and exam scores, colour-coded by performance category (High / Medium / Low).</span>
+      </div>
+    </div>
+
+    <div class="plot-card">
+      <img src="plot2_feature_importance.png" alt="Feature Importance"/>
+      <div class="plot-caption">
+        <strong>Plot 2 — Feature Importance</strong>
+        <span>Horizontal bar chart from the Random Forest model showing which input features (attendance, study hours, previous scores, etc.) have the most impact on predicting performance.</span>
+      </div>
+    </div>
+
+    <div class="plot-card">
+      <img src="plot3_confusion_matrix.png" alt="Confusion Matrix"/>
+      <div class="plot-caption">
+        <strong>Plot 3 — Confusion Matrix</strong>
+        <span>Seaborn heatmap showing how well the model classifies students into High, Medium, and Low performance groups. Diagonal values = correct predictions.</span>
+      </div>
+    </div>
+
+    <div class="plot-card">
+      <img src="plot4_attendance_distribution.png" alt="Attendance Distribution"/>
+      <div class="plot-caption">
+        <strong>Plot 4 — Attendance Distribution</strong>
+        <span>Overlapping histograms showing how attendance is distributed across each performance group, making it easy to see the attendance gap between High and Low performers.</span>
+      </div>
+    </div>
+
+    <div class="plot-card">
+      <img src="plot5_correlation_heatmap.png" alt="Correlation Heatmap"/>
+      <div class="plot-caption">
+        <strong>Plot 5 — Feature Correlation Heatmap</strong>
+        <span>Seaborn heatmap of Pearson correlations between all features and the exam score. Warm colours = positive correlation, cool colours = negative. Helps identify which features are closely related.</span>
+      </div>
+    </div>
+
+  </div><!-- /plots-grid -->
+
+</div><!-- /wrap -->
+
+<script>
+function predict() {
+  const att   = +document.getElementById('attendance').value;
+  const hrs   = +document.getElementById('hours').value;
+  const prev  = +document.getElementById('prev').value;
+  const sleep = +document.getElementById('sleep').value;
+  const tutor = +document.getElementById('tutor').value;
+  const par   = +document.getElementById('parental').value;
+  const res   = +document.getElementById('resources').value;
+
+  // Weighted score mirroring RF feature importances (Motivation_Level removed)
+  let score = 0;
+  score += (prev  / 100) * 38;   // previous scores — highest importance
+  score += (hrs   / 44)  * 27;   // hours studied
+  score += (att   / 100) * 20;   // attendance
+  score += (tutor / 8)   *  6;   // tutoring sessions
+  score += (par   / 2)   *  5;   // parental involvement
+  score += (res   / 2)   *  4;   // access to resources
+  const sleepBonus = (sleep >= 7 && sleep <= 8) ? 1 : (sleep >= 6 ? 0.5 : 0);
+  score += sleepBonus * 1.5;
+
+  const norm = Math.min(score / 101.5, 1);
+
+  let high, med, low;
+  if (norm >= 0.72) {
+    high = 0.55 + (norm - 0.72) * 1.5;
+    med  = 1 - high - 0.04;
+    low  = 0.04;
+  } else if (norm >= 0.45) {
+    med  = 0.50 + (norm - 0.45) * 0.9;
+    high = (norm - 0.45) * 0.6;
+    low  = 1 - med - high;
+  } else {
+    low  = 0.50 + (0.45 - norm) * 1.2;
+    med  = 1 - low - 0.03;
+    high = 0.03;
+  }
+  high = Math.max(0, Math.min(1, high));
+  med  = Math.max(0, Math.min(1, med));
+  low  = Math.max(0, Math.min(1, low));
+  const total = high + med + low;
+  high /= total; med /= total; low /= total;
+
+  let label, icon, desc, cls;
+  if (high >= med && high >= low) {
+    label = 'HIGH';   icon = '🏆'; cls = 'result-high';
+    desc  = 'Excellent! Strong indicators across all factors. Keep up the great study habits and attendance.';
+  } else if (low >= med && low >= high) {
+    label = 'LOW';    icon = '⚠️'; cls = 'result-low';
+    desc  = 'Needs attention. Improving attendance, study hours, and seeking tutoring can significantly boost performance.';
+  } else {
+    label = 'MEDIUM'; icon = '📊'; cls = 'result-med';
+    desc  = 'Average performance. With more study hours and consistent attendance, moving to High is very achievable.';
+  }
+
+  const resultEl = document.getElementById('result');
+  resultEl.className = 'card ' + cls;
+  resultEl.style.display = 'block';
+  document.getElementById('res-icon').textContent  = icon;
+  document.getElementById('res-label').textContent = label;
+  document.getElementById('res-desc').textContent  = desc;
+
+  setTimeout(() => {
+    setBar('bar-high','pct-high', high);
+    setBar('bar-med', 'pct-med',  med);
+    setBar('bar-low', 'pct-low',  low);
+  }, 80);
+
+  resultEl.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function setBar(barId, pctId, val) {
+  document.getElementById(barId).style.width      = (val*100).toFixed(0) + '%';
+  document.getElementById(pctId).textContent       = (val*100).toFixed(0) + '%';
+}
+</script>
+</body>
+</html>
